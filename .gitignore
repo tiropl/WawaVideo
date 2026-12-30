@@ -29,7 +29,7 @@ SKILL.*.md
 .cursor/
 .codex-remote-attachments/
 
-**/src/test*/
+# **/src/test*/
 **/src/androidTest*/
 tests/
 __tests__/

@@ -5,6 +5,7 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.util.Util;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultDataSource;
@@ -16,11 +17,16 @@ import androidx.media3.exoplayer.drm.DrmSessionManager;
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider;
 import androidx.media3.exoplayer.drm.FrameworkMediaDrm;
 import androidx.media3.exoplayer.drm.LocalMediaDrmCallback;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.ConcatenatingMediaSource2;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.MergingMediaSource;
+import androidx.media3.exoplayer.source.SingleSampleMediaSource;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy;
+import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.player.extractor.SabrSource;
@@ -107,15 +113,61 @@ final class ExoMediaSourceFactory implements MediaSource.Factory {
     public MediaSource createMediaSource(@NonNull MediaItem item) {
         List<MediaSegment> segments = ConcatenatingUrl.parse(item.localConfiguration.uri.toString(), UriUtil::uri);
         boolean sabr = item.localConfiguration.tag instanceof SabrSource;
-        DefaultMediaSourceFactory factory = new DefaultMediaSourceFactory(createDataSource(item));
-        factory.setLoadErrorHandlingPolicy(sabr ? SabrDataSource.LOAD_POLICY : loadErrorHandlingPolicy);
-        factory.setDrmSessionManagerProvider(this::createDrmSessionManager);
-        if (segments.isEmpty()) return factory.createMediaSource(item);
+        DataSource.Factory upstream = createDataSource(item);
+        if (segments.isEmpty()) return createConfiguredMediaSource(item, upstream, sabr);
         ConcatenatingMediaSource2.Builder builder = new ConcatenatingMediaSource2.Builder().setMediaItem(item);
         for (MediaSegment segment : segments) {
             MediaItem child = item.buildUpon().setUri(segment.uri).build();
-            builder.add(factory.createMediaSource(child), segment.durationMs);
+            builder.add(createConfiguredMediaSource(child, upstream, sabr), segment.durationMs);
         }
         return builder.build();
+    }
+
+    private MediaSource createConfiguredMediaSource(MediaItem item, DataSource.Factory upstream, boolean sabr) {
+        LoadErrorHandlingPolicy policy = sabr ? SabrDataSource.LOAD_POLICY : loadErrorHandlingPolicy;
+        if (sabr) {
+            return buildDelegateSource(item, upstream, policy);
+        }
+        ResponseReuseDataSource.Store reuseStore = new ResponseReuseDataSource.Store();
+        DataSource.Factory reusable = ResponseReuseDataSource.wrap(upstream, reuseStore);
+        return new ContentTypeResolvingMediaSource(
+                item,
+                upstream,
+                reuseStore,
+                resolved -> buildDelegateSource(resolved, reusable, policy),
+                policy);
+    }
+
+    private MediaSource buildDelegateSource(MediaItem item, DataSource.Factory dataSourceFactory, LoadErrorHandlingPolicy policy) {
+        Uri uri = item.localConfiguration.uri;
+        int contentType = Util.inferContentTypeForUriAndMimeType(uri, item.localConfiguration.mimeType);
+        if (contentType == C.CONTENT_TYPE_HLS) {
+            MediaSource hls = new HlsMediaSource.Factory(dataSourceFactory)
+                    .setExtractorFactory(new CompatHlsExtractorFactory())
+                    .setAllowChunklessPreparation(true)
+                    .setLoadErrorHandlingPolicy(policy)
+                    .setDrmSessionManagerProvider(this::createDrmSessionManager)
+                    .createMediaSource(item);
+            List<MediaItem.SubtitleConfiguration> subs = item.localConfiguration.subtitleConfigurations;
+            if (subs.isEmpty()) return hls;
+            MediaSource[] merged = new MediaSource[subs.size() + 1];
+            merged[0] = hls;
+            SingleSampleMediaSource.Factory subtitleFactory = new SingleSampleMediaSource.Factory(dataSourceFactory)
+                    .setLoadErrorHandlingPolicy(policy);
+            for (int i = 0; i < subs.size(); i++) {
+                merged[i + 1] = subtitleFactory.createMediaSource(subs.get(i), C.TIME_UNSET);
+            }
+            return new MergingMediaSource(merged);
+        }
+        return new DefaultMediaSourceFactory(dataSourceFactory, createExtractorsFactory())
+                .setLoadErrorHandlingPolicy(policy)
+                .setDrmSessionManagerProvider(this::createDrmSessionManager)
+                .createMediaSource(item);
+    }
+
+    private static DefaultExtractorsFactory createExtractorsFactory() {
+        return new DefaultExtractorsFactory()
+                .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
+                .setConstantBitrateSeekingEnabled(true);
     }
 }
