@@ -7,7 +7,7 @@ plugins {
 }
 
 def localProps = new Properties()
-rootProject.file('local.properties').withInputStream {
+rootProject.file('local.properties').withReader('UTF-8') {
     localProps.load(it)
 }
 
