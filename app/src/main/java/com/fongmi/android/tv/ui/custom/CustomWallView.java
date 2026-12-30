@@ -117,7 +117,7 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     }
 
     private void loadVideo(File file) {
-        if (WallConfig.getImageMimeType(file) != null) {
+        if (!Path.exists(file) || WallConfig.getImageMimeType(file) != null) {
             loadImage();
             return;
         }

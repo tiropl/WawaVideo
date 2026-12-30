@@ -7,9 +7,23 @@ plugins {
 }
 
 def localProps = new Properties()
-rootProject.file('local.properties').withReader('UTF-8') {
-    localProps.load(it)
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.isFile()) {
+    localPropsFile.withReader('UTF-8') {
+        localProps.load(it)
+    }
 }
+def defaultUrl = (localProps.getProperty('defaultUrl') ?: '').trim()
+def escapedDefaultUrl = defaultUrl
+        .replace('\\', '\\\\')
+        .replace('"', '\\"')
+        .replace('\r', '\\r')
+        .replace('\n', '\\n')
+def signStoreFilePath = (localProps.getProperty('storeFile') ?: '').trim()
+def signKeyAlias = (localProps.getProperty('keyAlias') ?: '').trim()
+def signStorePassword = (localProps.getProperty('storePassword') ?: '').trim()
+def signStoreFile = signStoreFilePath ? file(signStoreFilePath) : null
+def hasReleaseSigning = signStoreFile != null && signStoreFile.isFile() && !signKeyAlias.isEmpty() && !signStorePassword.isEmpty()
 
 android {
     namespace = 'com.fongmi.android.tv'
@@ -22,6 +36,7 @@ android {
         targetSdk libs.versions.targetSdk.get().toInteger()
         versionCode 598
         versionName "5.9.8"
+        buildConfigField "String", "DEFAULT_URL", "\"${escapedDefaultUrl}\""
         manifestPlaceholders.runtimeCatalog = providers.gradleProperty('tvRuntimeCatalog').getOrElse('https://github.com/FongMi/Release/releases/download/module/catalog.json')
         javaCompileOptions {
             annotationProcessorOptions {
@@ -52,22 +67,24 @@ android {
     }
 
     signingConfigs {
-        release {
-            storeFile file(localProps['storeFile'])
-            keyAlias localProps['keyAlias']
-            keyPassword localProps['storePassword']
-            storePassword localProps['storePassword']
+        if (hasReleaseSigning) {
+            release {
+                storeFile signStoreFile
+                keyAlias signKeyAlias
+                keyPassword signStorePassword
+                storePassword signStorePassword
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.release
+            if (hasReleaseSigning) signingConfig = signingConfigs.release
         }
         release {
             minifyEnabled = true
             shrinkResources = true
-            signingConfig = signingConfigs.release
+            if (hasReleaseSigning) signingConfig = signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -105,6 +122,30 @@ androidComponents.onVariants(androidComponents.selector().withBuildType('release
         task.outputDirectory.set(layout.buildDirectory.dir("generated/obfuscation/${variant.name}"))
     }
     variant.proguardFiles.add(dictionary.flatMap { it.outputDirectory.file('dictionary.pro') })
+}
+
+def hasDefaultUrl = !defaultUrl.isEmpty()
+def verifyDefaultUrl = tasks.register('verifyDefaultUrl') {
+    doLast {
+        if (!hasDefaultUrl) {
+            throw new GradleException('Missing required property "defaultUrl" in local.properties. Please set defaultUrl before packaging.')
+        }
+    }
+}
+def verifyReleaseSigning = tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (!hasReleaseSigning) {
+            throw new GradleException('Missing or invalid release signing config (storeFile, keyAlias, storePassword) in local.properties.')
+        }
+    }
+}
+tasks.configureEach { task ->
+    if (task.name ==~ /^(assemble|package|bundle)(?!.*(?:UnitTest|AndroidTest)).*/) {
+        task.dependsOn(verifyDefaultUrl)
+        if (task.name.contains('Release')) {
+            task.dependsOn(verifyReleaseSigning)
+        }
+    }
 }
 
 AbiApkPackaging.configure(project, SingleArtifact.APK.INSTANCE)

@@ -12,11 +12,11 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Updater;
+import com.fongmi.android.tv.api.config.BuiltinConfig;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.FragmentSettingBinding;
 import com.fongmi.android.tv.db.BackupManager;
@@ -24,7 +24,6 @@ import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigListener;
-import com.fongmi.android.tv.impl.LiveListener;
 import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
@@ -33,7 +32,6 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
-import com.fongmi.android.tv.ui.dialog.LiveDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.ui.dialog.ThemeDialog;
@@ -52,7 +50,7 @@ import org.greenrobot.eventbus.ThreadMode;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SettingFragment extends BaseFragment implements ConfigListener, SiteListener, LiveListener, ThemeDialog.Listener {
+public class SettingFragment extends BaseFragment implements ConfigListener, SiteListener, ThemeDialog.Listener {
 
     private FragmentSettingBinding mBinding;
     private String[] size;
@@ -89,8 +87,10 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     @Override
     protected void initView() {
         EventBus.getDefault().register(this);
-        mBinding.vodUrl.setText(VodConfig.getDesc());
-        mBinding.liveUrl.setText(LiveConfig.getDesc());
+        mBinding.vod.setClickable(false);
+        mBinding.vod.setLongClickable(false);
+        mBinding.liveRow.setVisibility(View.GONE);
+        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
         mBinding.versionText.setText(BuildConfig.VERSION_NAME);
         setOtherText();
@@ -115,9 +115,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     @Override
     protected void initEvent() {
-        mBinding.vod.setOnClickListener(this::onVod);
         mBinding.doh.setOnClickListener(this::setDoh);
-        mBinding.live.setOnClickListener(this::onLive);
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.cache.setOnClickListener(this::onCache);
@@ -126,15 +124,11 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.module.setOnClickListener(this::onModule);
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
-        mBinding.vod.setOnLongClickListener(this::onVodEdit);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
-        mBinding.live.setOnLongClickListener(this::onLiveEdit);
-        mBinding.liveHome.setOnClickListener(this::onLiveHome);
         mBinding.wall.setOnLongClickListener(this::onWallEdit);
         mBinding.incognito.setOnClickListener(this::setIncognito);
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
         mBinding.themeColor.setOnClickListener(this::onThemeColor);
-        mBinding.liveHistory.setOnClickListener(this::onLiveHistory);
         mBinding.wallDefault.setOnClickListener(this::setWallDefault);
         mBinding.wallRefresh.setOnClickListener(this::setWallRefresh);
         mBinding.wallRefresh.setOnLongClickListener(this::onWallHistory);
@@ -192,11 +186,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     @Override
     public void setSite(Site item) {
         VodConfig.get().setHome(item);
-    }
-
-    @Override
-    public void setLive(Live item) {
-        LiveConfig.get().setHome(item);
+        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
     }
 
     @Override
@@ -205,26 +195,8 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         RefreshEvent.theme();
     }
 
-    private void onVod(View view) {
-        ConfigDialog.create().vod().show(this);
-    }
-
-    private void onLive(View view) {
-        ConfigDialog.create().live().show(this);
-    }
-
     private void onWall(View view) {
         ConfigDialog.create().wall().show(this);
-    }
-
-    private boolean onVodEdit(View view) {
-        ConfigDialog.create().vod().edit().show(this);
-        return true;
-    }
-
-    private boolean onLiveEdit(View view) {
-        ConfigDialog.create().live().edit().show(this);
-        return true;
     }
 
     private boolean onWallEdit(View view) {
@@ -236,16 +208,8 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         SiteDialog.create().search().change().show(this);
     }
 
-    private void onLiveHome(View view) {
-        LiveDialog.show(this);
-    }
-
     private void onVodHistory(View view) {
-        HistoryDialog.create().vod().show(this);
-    }
-
-    private void onLiveHistory(View view) {
-        HistoryDialog.create().live().show(this);
+        HistoryDialog.create().vod().readOnly().show(this);
     }
 
     private void onPlayer(View view) {
@@ -347,22 +311,31 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     private void initConfig() {
-        VodConfig.get().init().load(getCallback());
-        LiveConfig.get().init().load();
-        WallConfig.get().init().load();
+        VodConfig.get().init();
+        LiveConfig.get().init();
+        WallConfig.get().init();
+        VodConfig.get().load(getCallback());
+        LiveConfig.get().load();
+        WallConfig.get().load();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
-        if (event.type() != ConfigEvent.Type.COMMON) return;
-        mBinding.vodUrl.setText(VodConfig.getDesc());
-        mBinding.liveUrl.setText(LiveConfig.getDesc());
+        if (event.type() != ConfigEvent.Type.COMMON && event.type() != ConfigEvent.Type.VOD) return;
+        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onRefreshEvent(RefreshEvent event) {
+        if (event.getType() != RefreshEvent.Type.HOME) return;
+        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
     }
 
     @Override
     public void onHiddenChanged(boolean hidden) {
         if (hidden) return;
+        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         setCacheText();
     }
 

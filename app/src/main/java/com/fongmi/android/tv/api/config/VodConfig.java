@@ -75,6 +75,7 @@ public class VodConfig extends BaseConfig {
     }
 
     public VodConfig init() {
+        BuiltinConfig.ensureVod();
         return config(Config.vod());
     }
 
@@ -177,7 +178,8 @@ public class VodConfig extends BaseConfig {
         List<Config> configs = new ArrayList<>();
         for (Depot item : items) configs.add(Config.find(item, VOD));
         load(this.config = configs.get(0));
-        Config.delete(config.getUrl());
+        this.config.update();
+        if (!TextUtils.equals(config.getUrl(), this.config.getUrl())) Config.delete(config.getUrl(), VOD);
     }
 
     private void parseConfig(Config config, JsonObject object) {

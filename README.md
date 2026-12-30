@@ -1,24 +1,37 @@
-# 影視TV
+## 定制打包说明
 
-Android TV、手機、平板都能用，支援本地檔案與網址播放。
+### 配置项说明
 
-[使用指南](https://fongmi.github.io/TV) · [討論群組](https://t.me/fongmi_official)
+|配置项|必填|说明|
+|-|-|-|
+|`defaultUrl`|**是**|内置默认配置地址，支持单仓或多仓 JSON|
+|`keyAlias`|否|签名密钥别名|
+|`storeFile`|否|签名密钥文件路径|
+|`storePassword`|否|签名密钥密码|
 
-## 主要功能
+### 配置示例
 
-- **瀏覽**：分類篩選、跨站搜尋、收藏、播放記錄與無痕模式。
-- **播放**：倍速、字幕、彈幕、片段跳過、畫中畫與背景音訊。
-- **直播**：分組選台、節目表、頻道收藏與線路切換。
-- **操作**：電視遙控器、手機手勢、DLNA 投放與接收。
-- **互通**：網頁遙控、檔案傳輸、記錄同步與 Android Auto。
+```properties
+# 内置线路地址
+defaultUrl=https://example.com/vod.json
 
-爬蟲開發說明與 Java、Python、QuickJS 範例見 [CatVodSpider](https://github.com/FongMi/CatVodSpider)。
+# Release 签名配置
+keyAlias=your_alias
+storeFile=/path/to/release.jks
+storePassword=your_password
+```
 
-## Star History
+### 常用打包命令
 
-<a href="https://www.star-history.com/?repos=FongMi%2FTV&amp;type=date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=FongMi/TV&amp;type=date&amp;theme=dark" />
-    <img alt="FongMi/TV Star History" src="https://api.star-history.com/chart?repos=FongMi/TV&amp;type=date" />
-  </picture>
-</a>
+```powershell
+# TV 端
+.\gradlew.bat :app:assembleLeanbackRelease
+.\gradlew.bat :app:assembleLeanbackDebug
+
+# 手机端
+.\gradlew.bat :app:assembleMobileRelease
+.\gradlew.bat :app:assembleMobileDebug
+```
+
+> 若项目路径包含中文等非 ASCII 字符，请附加参数 `"-Pandroid.overridePathCheck=true"`
+
