@@ -45,6 +45,7 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
+import com.fongmi.android.tv.ui.fragment.SettingMoreFragment;
 import com.fongmi.android.tv.ui.fragment.SubtitleServicesFragment;
 import com.fongmi.android.tv.ui.fragment.SettingOutputFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPlayerFragment;
@@ -165,6 +166,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             case 5 -> SettingOutputFragment.newInstance();
             case 6 -> ModuleFragment.newInstance();
             case 8 -> new SubtitleServicesFragment();
+            case 9 -> SettingMoreFragment.newInstance();
             default -> null;
         };
     }
@@ -309,7 +311,9 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             setNavigation();
         } else if (mManager.isVisible(3) || mManager.isVisible(4) || mManager.isVisible(5) || mManager.isVisible(7) || mManager.isVisible(8)) {
             change(2);
-        } else if (mManager.isVisible(2) || mManager.isVisible(6)) {
+        } else if (mManager.isVisible(6)) {
+            change(9);
+        } else if (mManager.isVisible(2) || mManager.isVisible(9)) {
             change(1);
         } else if (mManager.isVisible(1)) {
             change(0);
