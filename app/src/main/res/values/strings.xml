@@ -304,6 +304,22 @@
     <string name="setting_choose">Choose</string>
     <string name="setting_off">Off</string>
     <string name="setting_on">On</string>
+    <string name="setting_lock">Password lock</string>
+    <string name="setting_lock_set">Set password</string>
+    <string name="setting_lock_change">Change password</string>
+    <string name="setting_lock_clear">Clear password lock</string>
+    <string name="setting_lock_verify">Verify password</string>
+    <string name="setting_lock_hint_old">Old password</string>
+    <string name="setting_lock_hint_new">New password</string>
+    <string name="setting_lock_hint_confirm">Confirm new password</string>
+    <string name="setting_lock_hint_password">Password</string>
+    <string name="setting_lock_error_length">Password must be 4-8 digits</string>
+    <string name="setting_lock_error_mismatch">Passwords do not match</string>
+    <string name="setting_lock_error_old">Incorrect old password</string>
+    <string name="setting_lock_error_wrong">Incorrect password</string>
+    <string name="setting_lock_toast_set">Password set successfully</string>
+    <string name="setting_lock_toast_change">Password changed successfully</string>
+    <string name="setting_lock_toast_clear">Password lock cleared</string>
 
     <string name="module_bdj">BD-J</string>
     <string name="module_ocr" translatable="false">OCR</string>

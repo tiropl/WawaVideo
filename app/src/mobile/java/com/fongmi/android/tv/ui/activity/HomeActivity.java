@@ -42,8 +42,10 @@ import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.service.PlaybackServiceConnection;
 import com.fongmi.android.tv.setting.PersonalSetting;
+import com.fongmi.android.tv.setting.SettingLock;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
+import com.fongmi.android.tv.ui.dialog.SettingLockDialog;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
 import com.fongmi.android.tv.ui.fragment.SettingMoreFragment;
@@ -65,6 +67,7 @@ import org.greenrobot.eventbus.ThreadMode;
 public class HomeActivity extends BaseActivity implements NavigationBarView.OnItemSelectedListener {
 
     private static final String STATE_ACTION_HANDLED = "action_handled";
+    private static final String STATE_SETTING_UNLOCKED = "setting_unlocked";
     private static volatile int instanceCount;
 
     public static boolean isRunning() {
@@ -75,6 +78,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     private ActivityHomeBinding mBinding;
     private Intent pendingAction;
     private boolean actionReady;
+    private boolean settingUnlocked;
     private int orientation;
 
     @Override
@@ -109,6 +113,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     @Override
     protected void initView(Bundle savedInstanceState) {
         if (savedInstanceState == null || !savedInstanceState.getBoolean(STATE_ACTION_HANDLED)) pendingAction = getIntent();
+        settingUnlocked = savedInstanceState != null && savedInstanceState.getBoolean(STATE_SETTING_UNLOCKED);
         new ViewModelProvider(this).get(SiteViewModel.class).getAction().observe(this, result -> WebActivity.handleAction(this, result));
         orientation = getResources().getConfiguration().orientation;
         mBinding.navigation.setOnItemSelectedListener(this);
@@ -284,8 +289,20 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.setting) return mManager.change(1);
-        if (item.getItemId() == R.id.vod) return mManager.change(0);
+        if (item.getItemId() == R.id.setting) {
+            if (SettingLock.isEnabled() && !settingUnlocked) {
+                SettingLockDialog.verify(this, () -> {
+                    settingUnlocked = true;
+                    mBinding.navigation.setSelectedItemId(R.id.setting);
+                });
+                return false;
+            }
+            return mManager.change(1);
+        }
+        if (item.getItemId() == R.id.vod) {
+            settingUnlocked = false;
+            return mManager.change(0);
+        }
         if (item.getItemId() == R.id.live) return openLive();
         return false;
     }
@@ -299,6 +316,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putBoolean(STATE_ACTION_HANDLED, pendingAction == null);
+        outState.putBoolean(STATE_SETTING_UNLOCKED, settingUnlocked);
         super.onSaveInstanceState(outState);
     }
 

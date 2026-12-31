@@ -25,11 +25,13 @@ import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.setting.SettingLock;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
+import com.fongmi.android.tv.ui.dialog.SettingLockDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.ui.dialog.ThemeDialog;
 import com.fongmi.android.tv.utils.Notify;
@@ -84,12 +86,14 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     private void setOtherText() {
         mBinding.themeColorText.setText(getThemeText());
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
+        mBinding.passwordLockText.setText(Setting.getSwitch(SettingLock.isEnabled()));
     }
 
     @Override
     protected void initEvent() {
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
+        mBinding.passwordLock.setOnClickListener(this::onPasswordLock);
         mBinding.more.setOnClickListener(this::onMore);
         mBinding.personal.setOnClickListener(this::onPersonal);
         mBinding.player.setOnClickListener(this::onPlayer);
@@ -190,6 +194,11 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     private void onMore(View view) {
         getRoot().change(9);
+    }
+
+    private void onPasswordLock(View view) {
+        if (SettingLock.isEnabled()) SettingLockDialog.showManage(requireActivity(), this::setOtherText);
+        else SettingLockDialog.setup(requireActivity(), this::setOtherText);
     }
 
     private void onThemeColor(View view) {

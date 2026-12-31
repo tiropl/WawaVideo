@@ -23,9 +23,11 @@ import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.setting.SettingLock;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
+import com.fongmi.android.tv.ui.dialog.SettingLockDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -59,6 +61,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.wallUrl.setText(WallConfig.getDesc());
         applyPersonalSettings(true);
         setSizeText();
+        setLockText();
     }
 
     private void applyPersonalSettings(boolean requestInitialFocus) {
@@ -77,10 +80,15 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
     }
 
+    private void setLockText() {
+        mBinding.passwordLockText.setText(Setting.getSwitch(SettingLock.isEnabled()));
+    }
+
     @Override
     protected void initEvent() {
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
+        mBinding.passwordLock.setOnClickListener(this::onPasswordLock);
         mBinding.more.setOnClickListener(view -> SettingMoreActivity.start(this));
         mBinding.personal.setOnClickListener(view -> SettingPersonalActivity.start(this));
         mBinding.player.setOnClickListener(this::onPlayer);
@@ -184,6 +192,11 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         RefreshEvent.size();
     }
 
+    private void onPasswordLock(View view) {
+        if (SettingLock.isEnabled()) SettingLockDialog.showManage(this, this::setLockText);
+        else SettingLockDialog.setup(this, this::setLockText);
+    }
+
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
         if (event.type() != ConfigEvent.Type.COMMON && event.type() != ConfigEvent.Type.VOD) return;
@@ -204,5 +217,6 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.wallUrl.setText(WallConfig.getDesc());
         applyPersonalSettings(false);
         setSizeText();
+        setLockText();
     }
 }

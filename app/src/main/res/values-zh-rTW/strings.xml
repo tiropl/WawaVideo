@@ -303,6 +303,22 @@
     <string name="setting_choose">選擇</string>
     <string name="setting_off">關</string>
     <string name="setting_on">開</string>
+    <string name="setting_lock">密碼鎖</string>
+    <string name="setting_lock_set">設定密碼</string>
+    <string name="setting_lock_change">修改密碼</string>
+    <string name="setting_lock_clear">清除密碼鎖</string>
+    <string name="setting_lock_verify">驗證密碼</string>
+    <string name="setting_lock_hint_old">舊密碼</string>
+    <string name="setting_lock_hint_new">新密碼</string>
+    <string name="setting_lock_hint_confirm">確認新密碼</string>
+    <string name="setting_lock_hint_password">密碼</string>
+    <string name="setting_lock_error_length">密碼長度需為4-8位</string>
+    <string name="setting_lock_error_mismatch">兩次輸入的密碼不一致</string>
+    <string name="setting_lock_error_old">舊密碼錯誤</string>
+    <string name="setting_lock_error_wrong">密碼錯誤</string>
+    <string name="setting_lock_toast_set">密碼設定成功</string>
+    <string name="setting_lock_toast_change">密碼修改成功</string>
+    <string name="setting_lock_toast_clear">密碼鎖已清除</string>
 
     <string name="module_bdj">BD-J</string>
     <string name="module_description_mpv">可選為播放核心，支援 mpv.conf 自訂設定與 Lua 腳本。</string>
