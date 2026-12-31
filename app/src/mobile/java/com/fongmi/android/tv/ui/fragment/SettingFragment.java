@@ -22,6 +22,7 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
@@ -72,7 +73,12 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.liveRow.setVisibility(View.GONE);
         mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
+        applyPersonalSettings();
         setOtherText();
+    }
+
+    private void applyPersonalSettings() {
+        mBinding.vodHome.setVisibility(PersonalSetting.isManualChange() ? View.VISIBLE : View.GONE);
     }
 
     private void setOtherText() {
@@ -85,6 +91,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.more.setOnClickListener(this::onMore);
+        mBinding.personal.setOnClickListener(this::onPersonal);
         mBinding.player.setOnClickListener(this::onPlayer);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.wall.setOnLongClickListener(this::onWallEdit);
@@ -165,11 +172,16 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     private void onVodHome(View view) {
+        if (!PersonalSetting.isManualChange()) return;
         SiteDialog.create().search().change().show(this);
     }
 
     private void onVodHistory(View view) {
         HistoryDialog.create().vod().readOnly().show(this);
+    }
+
+    private void onPersonal(View view) {
+        getRoot().change(10);
     }
 
     private void onPlayer(View view) {
@@ -218,8 +230,8 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
-        if (event.getType() != RefreshEvent.Type.HOME) return;
-        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
+        if (event.getType() == RefreshEvent.Type.HOME) mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
+        else if (event.getType() == RefreshEvent.Type.PERSONAL) applyPersonalSettings();
     }
 
     @Override
@@ -227,6 +239,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         if (hidden) return;
         mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
+        applyPersonalSettings();
         setOtherText();
     }
 

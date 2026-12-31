@@ -7,6 +7,7 @@ import androidx.media3.common.C;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.player.PlayerManager;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.SpeedSetting;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -87,6 +88,10 @@ public final class PlaybackAction {
         for (View view : nativeOnlyViews) setVisible(view, !active);
     }
 
+    public static void applyMenuVisibility(View... views) {
+        for (View view : views) setVisible(view, true);
+    }
+
     public static int getEngine(PlayerManager player) {
         if (player == null || player.isReleased()) return PlayerSetting.getEngine();
         return player.getEngine();
@@ -113,6 +118,6 @@ public final class PlaybackAction {
     }
 
     private static void setVisible(View view, boolean visible) {
-        if (view != null) view.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (view != null) view.setVisibility(visible && PersonalSetting.isPlayMenuAllowed(view.getId()) ? View.VISIBLE : View.GONE);
     }
 }

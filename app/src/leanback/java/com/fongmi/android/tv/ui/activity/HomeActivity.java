@@ -50,6 +50,7 @@ import com.fongmi.android.tv.playback.ExternalPlayback;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.DLNARendererService;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
@@ -206,7 +207,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
         mAdapter.add(new ListRow(mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this))));
-        mAdapter.add(R.string.home_history);
+        if (PersonalSetting.isHomeHistoryEnabled()) mAdapter.add(R.string.home_history);
         mAdapter.add(R.string.home_recommend);
     }
 
@@ -327,10 +328,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void setFunc() {
         List<Func> items = new ArrayList<>();
         items.add(Func.create(R.string.home_vod));
-        if (LiveConfig.hasUrl()) items.add(Func.create(R.string.home_live));
-        items.add(Func.create(R.string.home_search));
-        items.add(Func.create(R.string.home_keep));
-        items.add(Func.create(R.string.home_push));
+        if (LiveConfig.hasUrl() && PersonalSetting.isHomeLiveEnabled()) items.add(Func.create(R.string.home_live));
+        if (PersonalSetting.isHomeSearchEnabled()) items.add(Func.create(R.string.home_search));
+        if (PersonalSetting.isHomeKeepEnabled()) items.add(Func.create(R.string.home_keep));
+        if (PersonalSetting.isHomePushEnabled()) items.add(Func.create(R.string.home_push));
         items.add(Func.create(R.string.home_setting));
         mFuncAdapter.setItems(items, new BaseDiffCallback<Func>());
     }
@@ -340,14 +341,30 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void getHistory(boolean renew) {
+        if (!PersonalSetting.isHomeHistoryEnabled()) {
+            removeHistorySection();
+            return;
+        }
+        if (mAdapter.indexOf(R.string.home_history) == -1) {
+            int recommendHeaderIndex = mAdapter.indexOf(R.string.home_recommend);
+            if (recommendHeaderIndex >= 0) mAdapter.add(recommendHeaderIndex, R.string.home_history);
+        }
         List<History> items = History.get();
         int historyIndex = getHistoryIndex();
         int recommendIndex = getRecommendIndex();
-        boolean exist = recommendIndex - historyIndex == 2;
+        boolean exist = historyIndex > 0 && recommendIndex - historyIndex == 2;
         if (renew) mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
         if ((items.isEmpty() && exist) || (renew && exist)) mAdapter.removeItems(historyIndex, 1);
         if ((!items.isEmpty() && !exist) || (renew && exist)) mAdapter.add(historyIndex, new ListRow(mHistoryAdapter));
         mHistoryAdapter.setItems(items, new BaseDiffCallback<History>());
+    }
+
+    private void removeHistorySection() {
+        int headerIndex = mAdapter.indexOf(R.string.home_history);
+        if (headerIndex == -1) return;
+        int recommendHeaderIndex = mAdapter.indexOf(R.string.home_recommend);
+        int count = recommendHeaderIndex > headerIndex ? recommendHeaderIndex - headerIndex : 1;
+        mAdapter.removeItems(headerIndex, count);
     }
 
     private void setHistoryDelete(boolean delete) {
@@ -356,14 +373,18 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void clearHistory() {
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        int headerIndex = mAdapter.indexOf(R.string.home_history);
+        if (headerIndex != -1 && mAdapter.indexOf(R.string.home_recommend) - (headerIndex + 1) == 1) {
+            mAdapter.removeItems(headerIndex + 1, 1);
+        }
         History.clear(VodConfig.getCid());
         mPresenter.setDelete(false);
         mHistoryAdapter.clear();
     }
 
     private int getHistoryIndex() {
-        return mAdapter.indexOf(R.string.home_history) + 1;
+        int headerIndex = mAdapter.indexOf(R.string.home_history);
+        return headerIndex == -1 ? -1 : headerIndex + 1;
     }
 
     private int getRecommendIndex() {
@@ -404,6 +425,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             case SIZE:
                 getVideo();
                 getHistory(true);
+                break;
+            case PERSONAL:
+                setFunc();
+                getHistory();
                 break;
         }
     }
@@ -465,7 +490,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public boolean onLongClick(Vod item) {
-        if (item.isAction()) return false;
+        if (item.isAction() || !PersonalSetting.isManualChange()) return false;
         CollectActivity.start(this, item.getName());
         return true;
     }
@@ -479,7 +504,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     public void onItemDelete(History item) {
         mHistoryAdapter.remove(item.delete());
         if (mHistoryAdapter.size() > 0) return;
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        int historyIndex = getHistoryIndex();
+        if (historyIndex > 0) mAdapter.removeItems(historyIndex, 1);
         mPresenter.setDelete(false);
     }
 
@@ -492,6 +518,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void showDialog() {
+        if (!PersonalSetting.isManualChange()) return;
         SiteDialog.create().show(this);
     }
 
@@ -507,7 +534,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (KeyUtil.isMenuKey(event)) showDialog();
+        if (KeyUtil.isMenuKey(event) && PersonalSetting.isManualChange()) showDialog();
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return mBinding.recycler.getChildAt(0).requestFocus();
         return super.dispatchKeyEvent(event);
     }
@@ -516,6 +543,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     protected void onResume() {
         super.onResume();
         mClock.start();
+        setFunc();
+        getHistory();
     }
 
     @Override

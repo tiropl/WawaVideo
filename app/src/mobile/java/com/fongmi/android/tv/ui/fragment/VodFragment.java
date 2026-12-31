@@ -31,6 +31,7 @@ import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.model.SiteViewModel;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
@@ -89,8 +90,19 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         setRecyclerView();
         setViewModel();
         showProgress();
+        applyPersonalSettings();
         setTitle();
         setLogo();
+    }
+
+    private void applyPersonalSettings() {
+        mBinding.toolbar.getMenu().findItem(R.id.search).setVisible(PersonalSetting.isHomeSearchEnabled());
+        mBinding.toolbar.getMenu().findItem(R.id.keep).setVisible(PersonalSetting.isHomeKeepEnabled());
+        mBinding.toolbar.getMenu().findItem(R.id.history).setVisible(PersonalSetting.isHomeHistoryEnabled());
+        boolean allowManualChange = PersonalSetting.isManualChange();
+        mBinding.title.setClickable(allowManualChange);
+        mBinding.title.setEnabled(allowManualChange);
+        setFabVisible(mAdapter == null ? 0 : mBinding.pager.getCurrentItem());
     }
 
     @Override
@@ -141,9 +153,10 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void setFabVisible(int position) {
+        boolean allowExternal = PersonalSetting.isExternalResource();
         if (mAdapter.getItemCount() == 0) {
             mBinding.top.setVisibility(View.INVISIBLE);
-            mBinding.link.setVisibility(View.VISIBLE);
+            mBinding.link.setVisibility(allowExternal ? View.VISIBLE : View.GONE);
             mBinding.filter.setVisibility(View.GONE);
         } else if (!mAdapter.get(position).getFilters().isEmpty()) {
             mBinding.top.setVisibility(View.INVISIBLE);
@@ -152,7 +165,8 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         } else if (position == 0 || mAdapter.get(position).getFilters().isEmpty()) {
             mBinding.top.setVisibility(View.INVISIBLE);
             mBinding.filter.setVisibility(View.GONE);
-            mBinding.link.show();
+            if (allowExternal) mBinding.link.show();
+            else mBinding.link.setVisibility(View.GONE);
         }
     }
 
@@ -166,10 +180,11 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         getFragment().scrollToTop();
         mBinding.top.setVisibility(View.INVISIBLE);
         if (mBinding.filter.getVisibility() == View.INVISIBLE) mBinding.filter.show();
-        else if (mBinding.link.getVisibility() == View.INVISIBLE) mBinding.link.show();
+        else if (mBinding.link.getVisibility() == View.INVISIBLE && PersonalSetting.isExternalResource()) mBinding.link.show();
     }
 
     private boolean onLink(View view) {
+        if (!PersonalSetting.isExternalResource()) return false;
         LinkDialog.show(this);
         return true;
     }
@@ -179,6 +194,7 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void onSite(View view) {
+        if (!PersonalSetting.isManualChange()) return;
         SiteDialog.create().change().show(this);
     }
 
@@ -252,6 +268,9 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
                 break;
             case CATEGORY:
                 if (mAdapter.getItemCount() > 0) getFragment().onRefresh();
+                break;
+            case PERSONAL:
+                applyPersonalSettings();
                 break;
         }
     }

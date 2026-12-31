@@ -20,6 +20,7 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
@@ -54,10 +55,22 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.vod.setFocusable(false);
         mBinding.vod.setFocusableInTouchMode(false);
         mBinding.liveRow.setVisibility(View.GONE);
-        mBinding.vodHome.requestFocus();
         mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
+        applyPersonalSettings(true);
         setSizeText();
+    }
+
+    private void applyPersonalSettings(boolean requestInitialFocus) {
+        boolean allowManualChange = PersonalSetting.isManualChange();
+        mBinding.vodHome.setVisibility(allowManualChange ? View.VISIBLE : View.GONE);
+        mBinding.wall.setNextFocusUpId(allowManualChange ? R.id.vodHome : R.id.vodHistory);
+        if (requestInitialFocus) {
+            if (allowManualChange) mBinding.vodHome.requestFocus();
+            else mBinding.personal.requestFocus();
+        } else if (!allowManualChange && mBinding.vodHome.hasFocus()) {
+            mBinding.personal.requestFocus();
+        }
     }
 
     private void setSizeText() {
@@ -69,6 +82,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.more.setOnClickListener(view -> SettingMoreActivity.start(this));
+        mBinding.personal.setOnClickListener(view -> SettingPersonalActivity.start(this));
         mBinding.player.setOnClickListener(this::onPlayer);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.wall.setOnLongClickListener(this::onWallEdit);
@@ -135,6 +149,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     }
 
     private void onVodHome(View view) {
+        if (!PersonalSetting.isManualChange()) return;
         SiteDialog.create().action().show(this);
     }
 
@@ -178,8 +193,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
-        if (event.getType() != RefreshEvent.Type.HOME) return;
-        mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
+        if (event.getType() == RefreshEvent.Type.HOME) mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
+        else if (event.getType() == RefreshEvent.Type.PERSONAL) applyPersonalSettings(false);
     }
 
     @Override
@@ -187,6 +202,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         super.onResume();
         mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
+        applyPersonalSettings(false);
         setSizeText();
     }
 }

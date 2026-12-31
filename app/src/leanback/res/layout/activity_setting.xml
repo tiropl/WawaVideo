@@ -161,7 +161,7 @@
                 android:background="@drawable/selector_item"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
-                android:nextFocusDown="@id/player"
+                android:nextFocusDown="@id/personal"
                 android:nextFocusUp="@id/vodHome"
                 android:orientation="horizontal">
 
@@ -197,7 +197,7 @@
                 android:background="@drawable/selector_item"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
-                android:nextFocusDown="@id/player"
+                android:nextFocusDown="@id/personal"
                 android:padding="8dp"
                 android:src="@drawable/ic_setting_home" />
 
@@ -208,9 +208,30 @@
                 android:background="@drawable/selector_item"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
-                android:nextFocusDown="@id/player"
+                android:nextFocusDown="@id/personal"
                 android:padding="8dp"
                 android:src="@drawable/ic_setting_refresh" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/personal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/selector_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:nextFocusDown="@id/player"
+            android:nextFocusUp="@id/wall"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/setting_personal"
+                android:textColor="@color/white"
+                android:textSize="18sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -223,7 +244,7 @@
             android:focusable="true"
             android:focusableInTouchMode="true"
             android:nextFocusDown="@id/size"
-            android:nextFocusUp="@id/wall"
+            android:nextFocusUp="@id/personal"
             android:orientation="horizontal">
 
             <com.google.android.material.textview.MaterialTextView

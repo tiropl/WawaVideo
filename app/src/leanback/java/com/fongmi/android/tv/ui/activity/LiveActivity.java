@@ -51,6 +51,7 @@ import com.fongmi.android.tv.playback.live.LivePlaybackHost;
 import com.fongmi.android.tv.player.extractor.Source;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.LiveSetting;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.ChannelAdapter;
 import com.fongmi.android.tv.ui.adapter.EpgDataAdapter;
@@ -216,6 +217,13 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.control.action.invert.setSelected(LiveSetting.isInvert());
         mBinding.control.action.across.setSelected(LiveSetting.isAcross());
         mBinding.control.action.change.setSelected(LiveSetting.isChange());
+        applyPlayMenu();
+    }
+
+    private void applyPlayMenu() {
+        if (isWebPlaybackActive()) return;
+        PlaybackAction.applyMenuVisibility(mBinding.control.action.scale);
+        setTrackVisible();
     }
 
     private void setPlaybackMode() {
@@ -1124,6 +1132,8 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
     protected void onStart() {
         super.onStart();
         mClock.stop().start();
+        applyPlayMenu();
+        setTrackVisible();
     }
 
     @Override

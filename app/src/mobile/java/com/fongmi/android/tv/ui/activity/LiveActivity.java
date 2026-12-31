@@ -53,6 +53,7 @@ import com.fongmi.android.tv.playback.live.LivePlaybackHost;
 import com.fongmi.android.tv.player.extractor.Source;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.LiveSetting;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.ChannelAdapter;
 import com.fongmi.android.tv.ui.adapter.EpgDataAdapter;
@@ -222,6 +223,13 @@ public class LiveActivity extends PlaybackActivity implements TouchInput.Listene
         mBinding.control.action.across.setSelected(LiveSetting.isAcross());
         mBinding.control.action.change.setSelected(LiveSetting.isChange());
         mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mPiP.update(this, view));
+        applyPlayMenu();
+    }
+
+    private void applyPlayMenu() {
+        if (isWebPlaybackActive()) return;
+        PlaybackAction.applyMenuVisibility(mBinding.control.action.scale);
+        setTrackVisible();
     }
 
     private void setPlaybackMode() {
@@ -991,6 +999,7 @@ public class LiveActivity extends PlaybackActivity implements TouchInput.Listene
             case LIVE -> setLive(getHome());
             case KEEP -> refreshKeeps();
             case PLAYER -> mLive.refresh();
+            case PERSONAL -> applyPlayMenu();
         }
     }
 
@@ -1184,6 +1193,7 @@ public class LiveActivity extends PlaybackActivity implements TouchInput.Listene
     protected void onStart() {
         super.onStart();
         setStop(false);
+        applyPlayMenu();
     }
 
     @Override

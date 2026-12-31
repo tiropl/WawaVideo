@@ -41,6 +41,7 @@ import com.fongmi.android.tv.receiver.ShortcutReceiver;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.service.PlaybackServiceConnection;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
@@ -48,6 +49,7 @@ import com.fongmi.android.tv.ui.fragment.SettingFragment;
 import com.fongmi.android.tv.ui.fragment.SettingMoreFragment;
 import com.fongmi.android.tv.ui.fragment.SubtitleServicesFragment;
 import com.fongmi.android.tv.ui.fragment.SettingOutputFragment;
+import com.fongmi.android.tv.ui.fragment.SettingPersonalFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPlayerFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPreloadFragment;
 import com.fongmi.android.tv.ui.fragment.VodFragment;
@@ -167,6 +169,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             case 6 -> ModuleFragment.newInstance();
             case 8 -> new SubtitleServicesFragment();
             case 9 -> SettingMoreFragment.newInstance();
+            case 10 -> SettingPersonalFragment.newInstance();
             default -> null;
         };
     }
@@ -224,7 +227,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     private void setNavigation() {
         mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
+        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl() && PersonalSetting.isHomeLiveEnabled());
     }
 
     private boolean openLive() {
@@ -270,6 +273,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
         if (event.getType() == RefreshEvent.Type.THEME) recreate();
+        else if (event.getType() == RefreshEvent.Type.PERSONAL) setNavigation();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -313,7 +317,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             change(2);
         } else if (mManager.isVisible(6)) {
             change(9);
-        } else if (mManager.isVisible(2) || mManager.isVisible(9)) {
+        } else if (mManager.isVisible(2) || mManager.isVisible(9) || mManager.isVisible(10)) {
             change(1);
         } else if (mManager.isVisible(1)) {
             change(0);

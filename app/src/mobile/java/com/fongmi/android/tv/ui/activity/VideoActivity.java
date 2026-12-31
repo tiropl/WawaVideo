@@ -75,6 +75,7 @@ import com.fongmi.android.tv.playback.vod.VodPlaybackHost;
 import com.fongmi.android.tv.player.media.MediaItemFactory;
 import com.fongmi.android.tv.player.media.PlaySpec;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.adapter.FlagAdapter;
@@ -426,6 +427,29 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void setVideoView() {
         mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mPiP.update(this, view));
+        applyPlayMenu();
+        applyManualChange();
+    }
+
+    private void applyPlayMenu() {
+        if (isWebPlaybackActive()) return;
+        PlaybackAction.applyMenuVisibility(
+                mBinding.control.action.reset,
+                mBinding.control.action.replay,
+                mBinding.control.action.repeat,
+                mBinding.control.action.speed,
+                mBinding.control.action.scale,
+                mBinding.control.action.opening,
+                mBinding.control.action.ending
+        );
+        setTrackVisible();
+    }
+
+    private void applyManualChange() {
+        boolean allow = PersonalSetting.isManualChange();
+        mBinding.name.setLongClickable(allow);
+        mBinding.control.heading.setLongClickable(allow);
+        mBinding.quick.setVisibility(allow && !mQuickAdapter.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void setVideoView(boolean expanded) {
@@ -790,7 +814,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void renderSources(List<Vod> items) {
         mQuickAdapter.addAll(items);
-        mBinding.quick.setVisibility(mQuickAdapter.isEmpty() ? View.GONE : View.VISIBLE);
+        mBinding.quick.setVisibility(PersonalSetting.isManualChange() && !mQuickAdapter.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -996,6 +1020,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private boolean onChange() {
+        if (!PersonalSetting.isManualChange()) return false;
         mVod.manualSwitchSource();
         return true;
     }
@@ -1568,6 +1593,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         else if (event.getType() == RefreshEvent.Type.PLAYER) mVod.refresh();
         else if (event.getType() == RefreshEvent.Type.KEEP) checkKeepImg();
         else if (event.getType() == RefreshEvent.Type.SUBTITLE) player().setSub(Sub.from(event.getPath()));
+        else if (event.getType() == RefreshEvent.Type.PERSONAL) {
+            applyPlayMenu();
+            applyManualChange();
+        }
     }
 
     @Override
@@ -1866,6 +1895,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         super.onStart();
         mClock.stop().start();
         setStop(false);
+        applyPlayMenu();
+        applyManualChange();
     }
 
     @Override

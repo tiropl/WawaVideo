@@ -67,6 +67,7 @@ import com.fongmi.android.tv.playback.vod.VodPlaybackHost;
 import com.fongmi.android.tv.player.media.MediaItemFactory;
 import com.fongmi.android.tv.player.media.PlaySpec;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.setting.PersonalSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.ArrayAdapter;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
@@ -451,6 +452,28 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     private void setVideoView() {
         setSeekNextFocusDown(R.id.next);
         setActionFocusBoundary(mBinding.control.action.getRoot());
+        applyPlayMenu();
+        applyManualChange();
+    }
+
+    private void applyPlayMenu() {
+        if (isWebPlaybackActive()) return;
+        PlaybackAction.applyMenuVisibility(
+                mBinding.control.action.reset,
+                mBinding.control.action.replay,
+                mBinding.control.action.repeat,
+                mBinding.control.action.speed,
+                mBinding.control.action.scale,
+                mBinding.control.action.opening,
+                mBinding.control.action.ending
+        );
+        setTrackVisible();
+    }
+
+    private void applyManualChange() {
+        boolean allow = PersonalSetting.isManualChange();
+        mBinding.change.setVisibility(allow ? View.VISIBLE : View.GONE);
+        mBinding.quick.setVisibility(allow && !mQuickAdapter.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void setPlaybackMode() {
@@ -794,7 +817,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     @Override
     public void renderSources(List<Vod> items) {
         mQuickAdapter.addAll(items);
-        mBinding.quick.setVisibility(mQuickAdapter.isEmpty() ? View.GONE : View.VISIBLE);
+        mBinding.quick.setVisibility(PersonalSetting.isManualChange() && !mQuickAdapter.isEmpty() ? View.VISIBLE : View.GONE);
         updateFocus();
     }
 
@@ -1317,6 +1340,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     private void onChange() {
+        if (!PersonalSetting.isManualChange()) return;
         mVod.manualSwitchSource();
     }
 
@@ -1771,6 +1795,10 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         else if (event.getType() == RefreshEvent.Type.PLAYER) mVod.refresh();
         else if (event.getType() == RefreshEvent.Type.KEEP) checkKeepImg();
         else if (event.getType() == RefreshEvent.Type.SUBTITLE) player().setSub(Sub.from(event.getPath()));
+        else if (event.getType() == RefreshEvent.Type.PERSONAL) {
+            applyPlayMenu();
+            applyManualChange();
+        }
     }
 
     @Override
@@ -1945,8 +1973,8 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     public void onKeyUp() {
         long position = player().getPosition();
         long duration = player().getDuration();
-        if (player().canSetOpening(position, duration)) showControl(mBinding.control.action.opening);
-        else if (player().canSetEnding(position, duration)) showControl(mBinding.control.action.ending);
+        if (isVisible(mBinding.control.action.opening) && player().canSetOpening(position, duration)) showControl(mBinding.control.action.opening);
+        else if (isVisible(mBinding.control.action.ending) && player().canSetEnding(position, duration)) showControl(mBinding.control.action.ending);
         else showControl(getFocus2());
     }
 
@@ -1983,6 +2011,8 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     protected void onStart() {
         super.onStart();
         mClock.stop().start();
+        applyPlayMenu();
+        applyManualChange();
     }
 
     @Override
