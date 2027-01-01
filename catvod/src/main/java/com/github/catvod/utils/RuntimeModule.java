@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -48,6 +49,7 @@ public enum RuntimeModule {
 
     private static final String OCR_MODEL_PREFIX = "assets/mlkit-google-ocr-models/";
     private static final List<String> SILERO_ASSETS = List.of("assets/speech/silero.onnx", "assets/speech/LICENSE.txt");
+    private static final Set<String> TRUSTED_SIGNER_SHA256 = Set.of("7223de1aae9e09110a3007c980af081b1609a3fec5bbbdfa7d9cedb3525110a1");
 
     public final String id;
     public final String title;
@@ -504,12 +506,25 @@ public enum RuntimeModule {
         if (info == null || info.applicationInfo == null || versionCode(info) <= 0 || info.versionName == null || info.versionName.isEmpty() || !getPackageName().equals(info.packageName) || info.splitNames != null && info.splitNames.length != 0) throw new IOException("Invalid runtime package");
         try {
             PackageInfo host = Runtime.context().getPackageManager().getPackageInfo(Runtime.context().getPackageName(), signatureFlags());
-            Signature[] expected = signatures(host);
-            Signature[] actual = signatures(info);
-            if (expected == null || actual == null || expected.length == 0 || expected.length != actual.length || !Arrays.asList(expected).containsAll(Arrays.asList(actual))) throw new IOException("Invalid runtime signer");
+            Set<String> expected = signatureDigests(signatures(host));
+            Set<String> actual = signatureDigests(signatures(info));
+            if (!isTrustedSigner(expected, actual, TRUSTED_SIGNER_SHA256)) throw new IOException("Invalid runtime signer");
         } catch (PackageManager.NameNotFoundException e) {
             throw new IOException("Unable to verify runtime signer", e);
         }
+    }
+
+    public static boolean isTrustedSigner(Set<String> expected, Set<String> actual, Set<String> trusted) {
+        if (actual == null || actual.isEmpty()) return false;
+        if (expected != null && !expected.isEmpty() && expected.equals(actual)) return true;
+        return trusted != null && !trusted.isEmpty() && actual.size() == 1 && trusted.containsAll(actual);
+    }
+
+    private static Set<String> signatureDigests(Signature[] signatures) throws IOException {
+        if (signatures == null || signatures.length == 0) return Set.of();
+        HashSet<String> digests = new HashSet<>();
+        for (Signature signature : signatures) digests.add(hash(new ByteArrayInputStream(signature.toByteArray())));
+        return digests;
     }
 
     private void verifyDex(ZipFile apk) throws IOException {
