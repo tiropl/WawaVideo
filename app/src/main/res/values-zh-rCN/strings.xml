@@ -1,7 +1,7 @@
 <resources xmlns:xliff="http://schemas.android.com/apk/res-auto">
 
     <!-- App -->
-    <string name="app_name">影视</string>
+    <string name="app_name">蛙蛙视频</string>
 
     <!-- Live -->
     <string name="epg_today">今天</string>
