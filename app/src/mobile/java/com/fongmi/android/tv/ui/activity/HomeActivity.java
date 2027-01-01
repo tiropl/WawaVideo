@@ -114,6 +114,10 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     protected void initView(Bundle savedInstanceState) {
         if (savedInstanceState == null || !savedInstanceState.getBoolean(STATE_ACTION_HANDLED)) pendingAction = getIntent();
         settingUnlocked = savedInstanceState != null && savedInstanceState.getBoolean(STATE_SETTING_UNLOCKED);
+        getSupportFragmentManager().setFragmentResultListener(SettingLockDialog.REQUEST_KEY_VERIFY, this, (requestKey, result) -> {
+            settingUnlocked = true;
+            mBinding.navigation.setSelectedItemId(R.id.setting);
+        });
         new ViewModelProvider(this).get(SiteViewModel.class).getAction().observe(this, result -> WebActivity.handleAction(this, result));
         orientation = getResources().getConfiguration().orientation;
         mBinding.navigation.setOnItemSelectedListener(this);
@@ -291,10 +295,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.setting) {
             if (SettingLock.isEnabled() && !settingUnlocked) {
-                SettingLockDialog.verify(this, () -> {
-                    settingUnlocked = true;
-                    mBinding.navigation.setSelectedItemId(R.id.setting);
-                });
+                SettingLockDialog.verify(this);
                 return false;
             }
             return mManager.change(1);

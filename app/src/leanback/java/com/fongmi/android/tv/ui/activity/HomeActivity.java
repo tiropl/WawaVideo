@@ -149,6 +149,11 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         Updater.get().start(this, false);
         setRecyclerView();
         setViewModel();
+        getSupportFragmentManager().setFragmentResultListener(SettingLockDialog.REQUEST_KEY_VERIFY, this, (requestKey, result) -> {
+            if (result.getInt(SettingLockDialog.RESULT_MODE, -1) == SettingLockDialog.MODE_VERIFY) {
+                SettingActivity.start(this);
+            }
+        });
         setAdapter();
         checkPermission();
     }
@@ -484,7 +489,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void openSetting() {
-        if (SettingLock.isEnabled()) SettingLockDialog.verify(this, () -> SettingActivity.start(this));
+        if (SettingLock.isEnabled()) SettingLockDialog.verify(this);
         else SettingActivity.start(this);
     }
 

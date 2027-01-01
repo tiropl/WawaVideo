@@ -29,7 +29,7 @@ public class PersonalSetting {
     public static final int PLAY_OPENING = 1 << 8;
     public static final int PLAY_ENDING = 1 << 9;
 
-    public static final int DEFAULT_PLAY_MENU = PLAY_RESET | PLAY_VIDEO;
+    public static final int DEFAULT_PLAY_MENU = PLAY_RESET | PLAY_SPEED | PLAY_VIDEO;
 
     public static final int[] HOME_MENU_FLAGS_TV = {
             HOME_LIVE, HOME_SEARCH, HOME_KEEP, HOME_HISTORY, HOME_PUSH

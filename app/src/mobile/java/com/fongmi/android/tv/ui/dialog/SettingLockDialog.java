@@ -31,34 +31,38 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class SettingLockDialog extends DialogFragment {
 
+    public static final String REQUEST_KEY_VERIFY = "setting_lock_verify";
+    public static final String REQUEST_KEY_MANAGE = "setting_lock_manage";
+    public static final String RESULT_MODE = "mode";
+    public static final int MODE_SETUP = 0;
+    public static final int MODE_CHANGE = 1;
+    public static final int MODE_VERIFY = 2;
+    public static final int MODE_CLEAR = 3;
+
     private static final String TAG = "setting_lock_dialog";
-    private static final int MODE_SETUP = 0;
-    private static final int MODE_CHANGE = 1;
-    private static final int MODE_VERIFY = 2;
-    private static final int MODE_CLEAR = 3;
+    private static final String ARG_MODE = "arg_mode";
 
     private DialogSettingLockBinding binding;
     private DialogImeLayout imeLayout;
     private int mode;
-    private Runnable onSuccess;
 
-    public static void setup(FragmentActivity activity, Runnable onSuccess) {
-        showDialog(activity, MODE_SETUP, onSuccess);
+    public static void setup(FragmentActivity activity) {
+        showDialog(activity, MODE_SETUP);
     }
 
-    public static void change(FragmentActivity activity, Runnable onSuccess) {
-        showDialog(activity, MODE_CHANGE, onSuccess);
+    public static void change(FragmentActivity activity) {
+        showDialog(activity, MODE_CHANGE);
     }
 
-    public static void verify(FragmentActivity activity, Runnable onSuccess) {
-        showDialog(activity, MODE_VERIFY, onSuccess);
+    public static void verify(FragmentActivity activity) {
+        showDialog(activity, MODE_VERIFY);
     }
 
-    public static void clear(FragmentActivity activity, Runnable onSuccess) {
-        showDialog(activity, MODE_CLEAR, onSuccess);
+    public static void clear(FragmentActivity activity) {
+        showDialog(activity, MODE_CLEAR);
     }
 
-    public static void showManage(FragmentActivity activity, Runnable onChanged) {
+    public static void showManage(FragmentActivity activity) {
         String[] items = {
                 activity.getString(R.string.setting_lock_change),
                 activity.getString(R.string.setting_lock_clear)
@@ -66,27 +70,29 @@ public class SettingLockDialog extends DialogFragment {
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.setting_lock)
                 .setItems(items, (dialog, which) -> {
-                    if (which == 0) change(activity, onChanged);
-                    else clear(activity, onChanged);
+                    if (which == 0) change(activity);
+                    else clear(activity);
                 })
                 .setNegativeButton(R.string.dialog_negative, null)
                 .show();
     }
 
-    private static void showDialog(FragmentActivity activity, int mode, Runnable onSuccess) {
+    private static void showDialog(FragmentActivity activity, int mode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         for (Fragment f : activity.getSupportFragmentManager().getFragments()) {
             if (f instanceof SettingLockDialog) return;
         }
+        Bundle args = new Bundle();
+        args.putInt(ARG_MODE, mode);
         SettingLockDialog dialog = new SettingLockDialog();
-        dialog.mode = mode;
-        dialog.onSuccess = onSuccess;
+        dialog.setArguments(args);
         dialog.show(activity.getSupportFragmentManager(), TAG);
     }
 
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        mode = getArguments() == null ? MODE_SETUP : getArguments().getInt(ARG_MODE, MODE_SETUP);
         binding = DialogSettingLockBinding.inflate(getLayoutInflater());
         setupMode();
         setupPasswordField(binding.oldPass, binding.oldError);
@@ -301,8 +307,10 @@ public class SettingLockDialog extends DialogFragment {
     }
 
     private void finishSuccess() {
-        Runnable callback = onSuccess;
+        Bundle result = new Bundle();
+        result.putInt(RESULT_MODE, mode);
+        String requestKey = mode == MODE_VERIFY ? REQUEST_KEY_VERIFY : REQUEST_KEY_MANAGE;
+        getParentFragmentManager().setFragmentResult(requestKey, result);
         dismiss();
-        if (callback != null) callback.run();
     }
 }

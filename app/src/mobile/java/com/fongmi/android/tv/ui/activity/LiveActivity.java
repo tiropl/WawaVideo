@@ -1020,7 +1020,7 @@ public class LiveActivity extends PlaybackActivity implements TouchInput.Listene
 
     private void setTrackVisible() {
         if (isWebPlaybackActive()) return;
-        PlaybackAction.setTracks(player(), mBinding.control.action.text, mBinding.control.action.audio, mBinding.control.action.video, mBinding.control.action.speed);
+        PlaybackAction.setTracks(getPlaybackPlayer(), mBinding.control.action.text, mBinding.control.action.audio, mBinding.control.action.video, mBinding.control.action.speed);
     }
 
     private void prevChannel() {

@@ -86,7 +86,13 @@ public class SettingLockTest {
         assertFalse(allWrong.isValid());
         assertTrue(allWrong.oldError);
         assertTrue(allWrong.newLengthError);
-        assertTrue(allWrong.confirmError);
+        assertFalse(allWrong.confirmError);
+
+        SettingLock.ValidationResult mismatch = SettingLock.validateChange("1234", "5678", "9012");
+        assertFalse(mismatch.isValid());
+        assertFalse(mismatch.oldError);
+        assertFalse(mismatch.newLengthError);
+        assertTrue(mismatch.confirmError);
 
         SettingLock.ValidationResult onlyOldWrong = SettingLock.validateChange("9999", "5678", "5678");
         assertFalse(onlyOldWrong.isValid());

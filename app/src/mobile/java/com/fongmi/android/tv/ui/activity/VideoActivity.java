@@ -432,7 +432,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void applyPlayMenu() {
-        if (isWebPlaybackActive()) return;
+        if (isWebPlaybackActive() || isDiscMenuActive()) return;
         PlaybackAction.applyMenuVisibility(
                 mBinding.control.action.reset,
                 mBinding.control.action.replay,

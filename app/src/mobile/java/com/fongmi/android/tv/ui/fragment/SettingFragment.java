@@ -70,6 +70,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     @Override
     protected void initView() {
         EventBus.getDefault().register(this);
+        getParentFragmentManager().setFragmentResultListener(SettingLockDialog.REQUEST_KEY_MANAGE, getViewLifecycleOwner(), (requestKey, result) -> setOtherText());
         mBinding.vod.setClickable(false);
         mBinding.vod.setLongClickable(false);
         mBinding.liveRow.setVisibility(View.GONE);
@@ -197,8 +198,8 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     private void onPasswordLock(View view) {
-        if (SettingLock.isEnabled()) SettingLockDialog.showManage(requireActivity(), this::setOtherText);
-        else SettingLockDialog.setup(requireActivity(), this::setOtherText);
+        if (SettingLock.isEnabled()) SettingLockDialog.showManage(requireActivity());
+        else SettingLockDialog.setup(requireActivity());
     }
 
     private void onThemeColor(View view) {

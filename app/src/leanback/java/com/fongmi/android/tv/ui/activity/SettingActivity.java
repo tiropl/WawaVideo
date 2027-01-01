@@ -60,6 +60,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.vodUrl.setText(BuiltinConfig.getVodDisplayName());
         mBinding.wallUrl.setText(WallConfig.getDesc());
         applyPersonalSettings(true);
+        getSupportFragmentManager().setFragmentResultListener(SettingLockDialog.REQUEST_KEY_MANAGE, this, (requestKey, result) -> setLockText());
         setSizeText();
         setLockText();
     }
@@ -193,8 +194,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     }
 
     private void onPasswordLock(View view) {
-        if (SettingLock.isEnabled()) SettingLockDialog.showManage(this, this::setLockText);
-        else SettingLockDialog.setup(this, this::setLockText);
+        if (SettingLock.isEnabled()) SettingLockDialog.showManage(this);
+        else SettingLockDialog.setup(this);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

@@ -1,8 +1,5 @@
 package com.fongmi.android.tv.ui.dialog;
 
-import android.app.Activity;
-import android.content.Context;
-import android.content.ContextWrapper;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.TypedValue;
@@ -43,7 +40,7 @@ public final class DialogImeLayout {
     private DialogImeLayout(Window window, View scrollView, float maxHeightRatio) {
         this.window = window;
         this.decor = window.getDecorView();
-        this.insetSource = resolveInsetSource(window, decor);
+        this.insetSource = decor;
         this.scrollView = scrollView;
         this.maxHeightRatio = maxHeightRatio;
         this.topMarginPx = Math.round(TypedValue.applyDimension(
@@ -75,22 +72,6 @@ public final class DialogImeLayout {
         });
         insetSource.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
         update();
-    }
-
-    private static View resolveInsetSource(Window dialogWindow, View fallbackDecor) {
-        Activity activity = unwrapActivity(dialogWindow.getContext());
-        if (activity != null && activity.getWindow() != null) {
-            return activity.getWindow().getDecorView();
-        }
-        return fallbackDecor;
-    }
-
-    private static Activity unwrapActivity(Context context) {
-        while (context instanceof ContextWrapper wrapper) {
-            if (context instanceof Activity activity) return activity;
-            context = wrapper.getBaseContext();
-        }
-        return null;
     }
 
     public static DialogImeLayout attach(Window window, View scrollView, float maxHeightRatio) {

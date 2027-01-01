@@ -102,7 +102,7 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         boolean allowManualChange = PersonalSetting.isManualChange();
         mBinding.title.setClickable(allowManualChange);
         mBinding.title.setEnabled(allowManualChange);
-        setFabVisible(mAdapter == null ? 0 : mBinding.pager.getCurrentItem());
+        if (mAdapter != null) setFabVisible(mBinding.pager.getCurrentItem());
     }
 
     @Override

@@ -32,7 +32,7 @@ public class PersonalSettingTest {
         assertTrue(PersonalSetting.isPlayMenuAllowed(R.id.video));
         assertFalse(PersonalSetting.isPlayMenuAllowed(R.id.replay));
         assertFalse(PersonalSetting.isPlayMenuAllowed(R.id.repeat));
-        assertFalse(PersonalSetting.isPlayMenuAllowed(R.id.speed));
+        assertTrue(PersonalSetting.isPlayMenuAllowed(R.id.speed));
         assertFalse(PersonalSetting.isPlayMenuAllowed(R.id.scale));
         assertFalse(PersonalSetting.isPlayMenuAllowed(R.id.text));
         assertFalse(PersonalSetting.isPlayMenuAllowed(R.id.audio));

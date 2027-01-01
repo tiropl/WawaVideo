@@ -72,7 +72,7 @@ public class SettingLock {
     public static ValidationResult validateChange(String oldPass, String newPass, String confirmPass) {
         boolean oldError = !verify(oldPass);
         boolean newLengthError = !isValidFormat(newPass);
-        boolean confirmError = !Objects.equals(newPass, confirmPass);
+        boolean confirmError = !newLengthError && !Objects.equals(newPass, confirmPass);
         return new ValidationResult(oldError, newLengthError, confirmError);
     }
 }
